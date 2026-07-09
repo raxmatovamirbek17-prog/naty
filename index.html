@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Nutrition Tracker - Premium</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Premium ikonkalari uchun FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Grafiklarni chizish uchun Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="manifest" href="manifest.json">
+</head>
+<body class="dark-mode">
+
+    <!-- Ilova yuklanish ekrani -->
+    <div id="app-loader" class="loader-container">
+        <div class="spinner"></div>
+        <p>AI Nutritiv Tizim yuklanmoqda...</p>
+    </div>
+
+    <!-- Onboarding / Shaxsiy Profil Ekranı -->
+    <div id="onboarding-screen" class="screen hidden">
+        <div class="auth-card">
+            <h2><i class="fa-solid fa-calculator text-primary"></i> Shaxsiy Profil</h2>
+            <p class="subtitle">USDA bazasi asosida AI siz uchun kunlik mukammal ozuqa me'yorini hisoblaydi.</p>
+            <form id="onboarding-form">
+                <div class="form-group">
+                    <label>Yoshingiz</label>
+                    <input type="number" id="user-age" required min="10" max="100" placeholder="Masalan: 25">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Bo'yingiz (cm)</label>
+                        <input type="number" id="user-height" required min="100" max="250" placeholder="175">
+                    </div>
+                    <div class="form-group">
+                        <label>Vazningiz (kg)</label>
+                        <input type="number" id="user-weight" required min="30" max="250" placeholder="70">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Jinsingiz</label>
+                    <select id="user-gender" required>
+                        <option value="male">Erkak</option>
+                        <option value="female">Ayol</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Maqsadli Vazn (kg)</label>
+                    <input type="number" id="user-goal-weight" required min="30" max="250" placeholder="65">
+                </div>
+                <div class="form-group">
+                    <label>Jismoniy Faollik</label>
+                    <select id="user-activity" required>
+                        <option value="1.2">Kam harakat (Ofis ishi)</option>
+                        <option value="1.375">Yengil faol (Haftada 1-3 kun mashq)</option>
+                        <option value="1.55">O'rtacha faol (Haftada 3-5 kun sport)</option>
+                        <option value="1.725">Juda faol (Har kuni og'ir sport)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">AI Normani Hisoblash</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Asosiy Ilova Konteyneri -->
+    <div id="main-app" class="app-container hidden">
+        
+        <!-- Yuqori Navigatsiya Bar -->
+        <header class="app-header">
+            <div class="user-welcome">
+                <span class="greeting" id="welcome-text">Salom!</span>
+                <span class="date-str" id="current-date-str">Bugun va Hozir</span>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="icon-btn" title="Rejimni o'zgartirish">
+                    <i class="fa-solid fa-sun"></i>
+                </button>
+                <button id="noti-toggle" class="icon-btn" title="Bildirishnomalar">
+                    <i class="fa-solid fa-bell"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dinamik Skrol Bo'ladigan Kontent -->
+        <main class="app-content">
+            
+            <!-- ASOSIY SAHIFA (HOME) -->
+            <section id="view-home" class="app-view">
+                <!-- Limit haqida xabar -->
+                <div id="limit-alert" class="alert alert-danger hidden"></div>
+
+                <!-- Progress Ring -->
+                <div class="progress-section">
+                    <div class="single-ring-box">
+                        <svg class="progress-ring-svg" width="220" height="220">
+                            <circle class="progress-ring-bg" stroke="var(--border-color)" stroke-width="16" fill="transparent" r="90" cx="110" cy="110"/>
+                            <circle id="main-progress-ring" class="progress-ring-bar" stroke="#10b981" stroke-width="16" fill="transparent" r="90" cx="110" cy="110"/>
+                        </svg>
+                        <div class="ring-text-center">
+                            <span id="ring-percent" class="percent-val">0%</span>
+                            <span class="percent-lbl">Kunlik Yuklama</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Makroslar va Ozuqa Elementlari paneli -->
+                <div class="macros-grid">
+                    <div class="macro-card">
+                        <div class="macro-title"><i class="fa-solid fa-fire text-danger"></i> Kaloriya</div>
+                        <div class="macro-value" id="dash-calories">0 / 2200 kcal</div>
+                    </div>
+                    <div class="macro-card">
+                        <div class="macro-title"><i class="fa-solid fa-egg text-primary"></i> Oqsil</div>
+                        <div class="macro-value" id="dash-protein">0g</div>
+                    </div>
+                    <div class="macro-card">
+                        <div class="macro-title"><i class="fa-solid fa-wheat-awn text-warning"></i> Uglevod</div>
+                        <div class="macro-value" id="dash-carbs">0g</div>
+                    </div>
+                    <div class="macro-card">
+                        <div class="macro-title"><i class="fa-solid fa-bacon text-orange"></i> Yog'</div>
+                        <div class="macro-value" id="dash-fat">0g</div>
+                    </div>
+                </div>
+
+                <!-- Suv Balansi -->
+                <div class="water-card">
+                    <div class="water-info">
+                        <h3><i class="fa-solid fa-droplet text-blue"></i> Suv Balansi</h3>
+                        <p id="water-count">Iste'mol qilindi: 0 ml</p>
+                    </div>
+                    <div class="water-actions">
+                        <button class="btn btn-sm btn-outline" onclick="addWater(250)">+250ml</button>
+                        <button class="btn btn-sm btn-outline" onclick="addWater(500)">+500ml</button>
+                    </div>
+                </div>
+
+                <!-- AI Dinamik Maslahatchi -->
+                <div class="ai-assistant-box">
+                    <div class="ai-avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="ai-message">
+                        <h4>AI Maslahatchi</h4>
+                        <p id="ai-dynamic-tip">Kuningizni to'liq tahlil qilish uchun AI Skaner bo'limidan birinchi taomni rasmga oling.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI VISION SKANER SAHIFASI -->
+            <section id="view-analyze" class="app-view hidden">
+                <div class="card">
+                    <h2>AI Vision Kamera</h2>
+                    <p class="subtitle">Taom kamerasidan foydalaning yoki rasmini yuklang. Tizim ko'p tarkibli ozuqalarni ham aniqlaydi.</p>
+                    
+                    <div class="upload-zone" id="drop-zone">
+                        <i class="fa-solid fa-camera-retro upload-icon"></i>
+                        <p>Kamera rasmini tashlang yoki tanlang</p>
+                        <input type="file" id="food-file-input" accept="image/*" style="display:none">
+                        <button class="btn btn-secondary" onclick="document.getElementById('food-file-input').click()">Rasm Tanlash</button>
+                    </div>
+
+                    <div id="preview-container" class="hidden">
+                        <img id="image-preview" src="" alt="Taom">
+                        <button id="btn-process-ai" class="btn btn-primary btn-block"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Kompleks Tahlil</button>
+                    </div>
+
+                    <!-- To'liq Nutritiv Analiz Natijalari -->
+                    <div id="ai-result-box" class="hidden">
+                        <hr class="divider">
+                        <div class="result-header">
+                            <h3>Tahlil Natijasi</h3>
+                            <span id="food-health-score" class="score-badge">100</span>
+                        </div>
+                        <h4 id="detected-food-name" class="food-name-title">Taom tarkibi</h4>
+                        
+                        <div class="nutrition-details-grid">
+                            <div class="nutri-item"><strong>Kaloriya:</strong> <span id="res-cal">0</span> kcal</div>
+                            <div class="nutri-item"><strong>Oqsil:</strong> <span id="res-prot">0</span>g</div>
+                            <div class="nutri-item"><strong>Uglevod:</strong> <span id="res-carb">0</span>g</div>
+                            <div class="nutri-item"><strong>Yog':</strong> <span id="res-fat">0</span>g</div>
+                            <div class="nutri-item"><strong>Kletchatka:</strong> <span id="res-fiber">0</span>g</div>
+                            <div class="nutri-item"><strong>Shakar:</strong> <span id="res-sugar">0</span>g</div>
+                            <div class="nutri-item"><strong>Natriy:</strong> <span id="res-sodium">0</span>mg</div>
+                        </div>
+
+                        <div class="ai-verdict-box">
+                            <h5><i class="fa-solid fa-quote-left text-primary"></i> Nega Yuklama Oshdi? (AI Izohi):</h5>
+                            <p id="ai-explanation" class="verdict-p"></p>
+                        </div>
+                        <div class="ai-alternatives">
+                            <h5><i class="fa-solid fa-lightbulb text-warning"></i> Sog'lom muqobil variant:</h5>
+                            <p id="ai-suggested-alt" class="alternative-p"></p>
+                        </div>
+
+                        <button id="btn-save-meal" class="btn btn-success btn-block">Kundalikka kiritish (+<span id="res-ring-p">0</span>%)</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MEAL HISTORY (TAOM TARIXI) -->
+            <section id="view-history" class="app-view hidden">
+                <div class="history-filter-bar">
+                    <button class="filter-btn active" data-filter="today">Bugun</button>
+                    <button class="filter-btn" data-filter="week">Shu hafta</button>
+                    <button class="filter-btn" data-filter="month">Shu oy</button>
+                </div>
+                <div id="history-list" class="history-list-container"></div>
+            </section>
+
+            <!-- STATISTIKA (DASHBOARD) -->
+            <section id="view-stats" class="app-view hidden">
+                <div class="card">
+                    <h3>Haftalik va Oylik Ozuqa balansi</h3>
+                    <canvas id="statsChart" width="100%" height="220"></canvas>
+                </div>
+                <div class="card weight-progress-card">
+                    <h3>Vazn Progressi</h3>
+                    <div class="weight-stats">
+                        <div class="w-item">Hozirgi: <strong id="stat-current-w">0 kg</strong></div>
+                        <div class="w-item">Maqsad: <strong id="stat-goal-w">0 kg</strong></div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Mobil Navigatsiya paneli -->
+        <nav class="app-nav">
+            <button class="nav-item active" data-view="home">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Asosiy</span>
+            </button>
+            <button class="nav-item" data-view="analyze">
+                <i class="fa-solid fa-expand"></i>
+                <span>AI Skaner</span>
+            </button>
+            <button class="nav-item" data-view="history">
+                <i class="fa-solid fa-receipt"></i>
+                <span>Tarix</span>
+            </button>
+            <button class="nav-item" data-view="stats">
+                <i class="fa-solid fa-seedling"></i>
+                <span>Statistika</span>
+            </button>
+        </nav>
+    </div>
+
+    <script type="module" src="js.js"></script>
+</body>
+</html>

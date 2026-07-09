@@ -1,0 +1,22 @@
+{
+  "short_name": "AI Nutrition",
+  "name": "AI Nutrition Tracker & Analyzer",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3412/3412862.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3412/3412862.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "./index.html",
+  "background_color": "#090d16",
+  "theme-color": "#10b981",
+  "display": "standalone",
+  "orientation": "portrait",
+  "description": "USDA FoodData Central asosida ishlovchi aqlli nutritiv analiz va mobil tracker tizimi."
+}
